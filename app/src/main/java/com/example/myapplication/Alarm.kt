@@ -11,5 +11,6 @@ data class Alarm(
     val minute: Int,
     val enabled: Boolean = true,
     val label: String = "Alarm",
-    val days: String = ""
+    val days: String = "",
+    val type: String = "simple"  // "simple" или "math"
 )

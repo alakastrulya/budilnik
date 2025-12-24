@@ -27,27 +27,28 @@ fun AddEditMathAlarmScreen(
 ) {
     val context = LocalContext.current
     val database = context.appDatabase()
-    val viewModel: AlarmViewModel = viewModel(
+    val viewModel: MathAlarmViewModel = viewModel(
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return AlarmViewModel(database.alarmDao()) as T
+                return MathAlarmViewModel(database.mathAlarmDao()) as T
             }
         }
     )
 
     var hour by remember { mutableStateOf(7) }
     var minute by remember { mutableStateOf(0) }
-    var label by remember { mutableStateOf("Математический") }
+    var label by remember { mutableStateOf("Будильник") }
     var difficulty by remember { mutableStateOf("Средняя") }
 
     LaunchedEffect(alarmId) {
         if (alarmId != null && alarmId != 0) {
-            val allAlarms = database.alarmDao().getAllAlarms().first()
+            val allAlarms = database.mathAlarmDao().getAllAlarms().first()
             allAlarms.find { it.id == alarmId }?.let {
                 hour = it.hour
                 minute = it.minute
                 label = it.label
+                // difficulty = it.difficulty // если будешь сохранять в базу (пока не сохраняем)
             }
         }
     }
@@ -63,12 +64,13 @@ fun AddEditMathAlarmScreen(
                 },
                 actions = {
                     TextButton(onClick = {
-                        val newAlarm = Alarm(
+                        val newAlarm = MathAlarm(
                             id = alarmId ?: 0,
                             hour = hour,
                             minute = minute,
                             label = label,
-                            enabled = true
+                            enabled = true,
+                            difficulty = difficulty  // сохраняем сложность
                         )
                         if (alarmId == null || alarmId == 0) {
                             viewModel.insertAlarm(newAlarm, context)

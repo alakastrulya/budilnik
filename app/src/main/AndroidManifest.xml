@@ -39,6 +39,20 @@
         android:turnScreenOn="true"
         android:exported="false" />
 
+        <activity
+            android:name=".MathAlarmRingActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
+        <activity
+            android:name=".OrientationAlarmRingActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+
 </application>
 
 

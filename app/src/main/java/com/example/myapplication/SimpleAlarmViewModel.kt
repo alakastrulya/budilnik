@@ -1,39 +1,39 @@
 package com.example.myapplication
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import android.content.Context
 
-class AlarmViewModel(private val alarmDao: AlarmDao) : ViewModel() {
+class SimpleAlarmViewModel(private val dao: SimpleAlarmDao) : ViewModel() {
 
-    val alarms: Flow<List<Alarm>> = alarmDao.getAllAlarms()
+    val alarms = dao.getAllAlarms()
 
-    fun insertAlarm(alarm: Alarm, context: Context) {
+    fun insertAlarm(alarm: SimpleAlarm, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            alarmDao.insert(alarm)
+            dao.insert(alarm)
             if (alarm.enabled) {
-                AlarmScheduler.scheduleAlarm(context, alarm)
+                AlarmScheduler.scheduleAlarm(context, alarm, "simple")
             }
         }
     }
 
-    fun updateAlarm(alarm: Alarm, context: Context) {
+    fun updateAlarm(alarm: SimpleAlarm, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            alarmDao.insert(alarm) // REPLACE strategy
+            dao.insert(alarm)  // OnConflictStrategy.REPLACE заменяет существующий
             if (alarm.enabled) {
-                AlarmScheduler.scheduleAlarm(context, alarm)
+                AlarmScheduler.scheduleAlarm(context, alarm, "simple")
             } else {
                 AlarmScheduler.cancelAlarm(context, alarm)
             }
         }
     }
 
-    fun deleteAlarm(alarm: Alarm, context: Context) {
+    fun deleteAlarm(alarm: SimpleAlarm, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            alarmDao.delete(alarm)
+            dao.delete(alarm)
             AlarmScheduler.cancelAlarm(context, alarm)
         }
     }

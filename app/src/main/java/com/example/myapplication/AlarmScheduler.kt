@@ -14,40 +14,63 @@ object AlarmScheduler {
 
     private const val TAG = "AlarmScheduler"
 
-    fun scheduleAlarm(context: Context, alarm: Alarm) {
+    fun scheduleAlarm(context: Context, alarm: Any, type: String) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-        // Проверяем, можем ли ставить точные будильники
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (!alarmManager.canScheduleExactAlarms()) {
-                Log.w(TAG, "Cannot schedule exact alarm - permission not granted")
-                // Вариант 1: Показать пользователю настройки (рекомендуется)
                 requestExactAlarmPermission(context)
-                return // или можно просто не ставить будильник
-                // Вариант 2: fallback на set() вместо setExactAndAllowWhileIdle()
-                // scheduleInexactAlarm(context, alarm, pendingIntent)
-                // return
+                return
             }
         }
 
+        // Извлекаем поля отдельно — теперь с поддержкой OrientationAlarm
+        val id = when (alarm) {
+            is SimpleAlarm -> alarm.id
+            is MathAlarm -> alarm.id
+            is OrientationAlarm -> alarm.id
+            else -> return
+        }
+
+        val hour = when (alarm) {
+            is SimpleAlarm -> alarm.hour
+            is MathAlarm -> alarm.hour
+            is OrientationAlarm -> alarm.hour
+            else -> return
+        }
+
+        val minute = when (alarm) {
+            is SimpleAlarm -> alarm.minute
+            is MathAlarm -> alarm.minute
+            is OrientationAlarm -> alarm.minute
+            else -> return
+        }
+
+        val label = when (alarm) {
+            is SimpleAlarm -> alarm.label
+            is MathAlarm -> alarm.label
+            is OrientationAlarm -> alarm.label
+            else -> return
+        }
+
         val intent = Intent(context, AlarmReceiver::class.java).apply {
-            putExtra("alarm_id", alarm.id)
-            putExtra("label", alarm.label)
+            putExtra("alarm_id", id)
+            putExtra("label", label)
+            putExtra("type", type)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            alarm.id,
+            id,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, alarm.hour)
-            set(Calendar.MINUTE, alarm.minute)
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-
             if (timeInMillis <= System.currentTimeMillis()) {
                 add(Calendar.DAY_OF_YEAR, 1)
             }
@@ -59,24 +82,32 @@ object AlarmScheduler {
                 calendar.timeInMillis,
                 pendingIntent
             )
-            Log.d(TAG, "Exact alarm scheduled for ${alarm.hour}:${alarm.minute}")
+            Log.d(TAG, "Alarm scheduled: $type id=$id at ${hour}:${minute}")
         } catch (e: SecurityException) {
-            Log.e(TAG, "Failed to schedule exact alarm", e)
-            // Здесь можно показать сообщение пользователю
+            Log.e(TAG, "Failed to schedule alarm", e)
         }
     }
 
-    fun cancelAlarm(context: Context, alarm: Alarm) {
+    fun cancelAlarm(context: Context, alarm: Any) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+        val id = when (alarm) {
+            is SimpleAlarm -> alarm.id
+            is MathAlarm -> alarm.id
+            is OrientationAlarm -> alarm.id
+            else -> return
+        }
+
         val intent = Intent(context, AlarmReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            alarm.id,
+            id,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
         alarmManager.cancel(pendingIntent)
-        Log.d(TAG, "Alarm cancelled for id ${alarm.id}")
+        Log.d(TAG, "Alarm cancelled for id $id")
     }
 
     private fun requestExactAlarmPermission(context: Context) {
@@ -87,28 +118,7 @@ object AlarmScheduler {
                 context.startActivity(intent)
             } catch (e: Exception) {
                 Log.e(TAG, "Cannot open exact alarm permission screen", e)
-                // Можно показать Toast или Snackbar: "Разрешите точные будильники в настройках"
             }
         }
     }
-
-    // Опционально: запасной вариант без точного времени (менее надёжный)
-    /*
-    private fun scheduleInexactAlarm(context: Context, alarm: Alarm, pendingIntent: PendingIntent) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, alarm.hour)
-            set(Calendar.MINUTE, alarm.minute)
-            set(Calendar.SECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }
-        alarmManager.set(
-            AlarmManager.RTC_WAKEUP,
-            calendar.timeInMillis,
-            pendingIntent
-        )
-    }
-    */
 }

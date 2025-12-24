@@ -60,6 +60,12 @@ class MainActivity : ComponentActivity() {
                         val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
                         AddEditMathAlarmScreen(navController, alarmId)
                     }
+                    composable("orientation") { OrientationAlarmListScreen(navController) }
+                    composable("add_orientation") { AddEditOrientationAlarmScreen(navController) }
+                    composable("edit_orientation/{alarmId}") { backStackEntry ->
+                        val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+                        AddEditOrientationAlarmScreen(navController, alarmId)
+                    }
                     // Здесь потом добавим маршруты для других типов будильников
                     // composable("math") { MathAlarmScreen(navController) }
                     // composable("orientation") { OrientationAlarmScreen(navController) }
@@ -109,8 +115,7 @@ fun HomeScreen(navController: NavController) {
             AlarmTypeCard(
                 title = "По ориентации",
                 description = "Сработает в горизонтальном положении",
-                onClick = { /* Пока заглушка */ }
-            )
+                onClick = { navController.navigate("orientation") }            )
 
             // 4. По геолокации
             AlarmTypeCard(
@@ -158,11 +163,11 @@ fun AlarmTypeCard(title: String, description: String, onClick: () -> Unit) {
 fun AlarmListScreen(navController: NavController) {
     val context = LocalContext.current
     val database = context.appDatabase()
-    val viewModel: AlarmViewModel = viewModel(
+    val viewModel: SimpleAlarmViewModel = viewModel(
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return AlarmViewModel(database.alarmDao()) as T
+                return SimpleAlarmViewModel(database.simpleAlarmDao()) as T
             }
         }
     )
@@ -192,23 +197,21 @@ fun AlarmListScreen(navController: NavController) {
                 }
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = Color.Black
     ) { innerPadding ->
         LazyColumn(modifier = Modifier.padding(innerPadding)) {
             items(alarms, key = { it.id }) { alarm ->
-                AlarmItem(
+                SimpleAlarmItem(
                     alarm = alarm,
                     isEditing = isEditing,
                     onToggle = { enabled ->
                         val updated = alarm.copy(enabled = enabled)
                         viewModel.updateAlarm(updated, context)
                     },
-                    onDelete = {
-                        viewModel.deleteAlarm(alarm, context)
-                    },
+                    onDelete = { viewModel.deleteAlarm(alarm, context) },
                     onClick = {
                         if (!isEditing) {
-                            navController.navigate("edit/${alarm.id}")
+                            navController.navigate("edit_simple/${alarm.id}")
                         }
                     }
                 )
@@ -219,8 +222,8 @@ fun AlarmListScreen(navController: NavController) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmItem(
-    alarm: Alarm,
+fun SimpleAlarmItem(
+    alarm: SimpleAlarm,
     isEditing: Boolean,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -232,21 +235,18 @@ fun AlarmItem(
                 text = String.format("%02d:%02d", alarm.hour, alarm.minute),
                 fontSize = 48.sp,
                 fontWeight = FontWeight.Light,
-                color = MaterialTheme.colorScheme.onBackground
+                color = Color.White
             )
         },
         supportingContent = {
             Text(
                 text = alarm.label,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                color = Color(0xFFAAAAAA)
             )
         },
         leadingContent = if (isEditing) {
             {
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier.size(40.dp)
-                ) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
                     Box(
                         modifier = Modifier
                             .size(28.dp)
@@ -259,12 +259,9 @@ fun AlarmItem(
             }
         } else null,
         trailingContent = {
-            Switch(
-                checked = alarm.enabled,
-                onCheckedChange = onToggle
-            )
+            Switch(checked = alarm.enabled, onCheckedChange = onToggle)
         },
         modifier = Modifier.clickable(enabled = !isEditing, onClick = onClick)
     )
-    Divider()
+    Divider(color = Color(0xFF333333))
 }

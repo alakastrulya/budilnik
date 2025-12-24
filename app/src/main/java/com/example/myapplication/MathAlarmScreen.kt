@@ -27,11 +27,11 @@ import androidx.navigation.NavController
 fun MathAlarmListScreen(navController: NavController) {
     val context = LocalContext.current
     val database = context.appDatabase()
-    val viewModel: AlarmViewModel = viewModel(
+    val viewModel: MathAlarmViewModel = viewModel(
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return AlarmViewModel(database.alarmDao()) as T
+                return MathAlarmViewModel(database.mathAlarmDao()) as T
             }
         }
     )
@@ -61,8 +61,7 @@ fun MathAlarmListScreen(navController: NavController) {
                 }
             )
         },
-        containerColor = Color.Black,
-        contentColor = Color.White
+        containerColor = Color.Black
     ) { padding ->
         LazyColumn(modifier = Modifier.padding(padding)) {
             items(alarms) { alarm ->
@@ -74,7 +73,9 @@ fun MathAlarmListScreen(navController: NavController) {
                         viewModel.updateAlarm(updated, context)
                     },
                     onDelete = { viewModel.deleteAlarm(alarm, context) },
-                    onClick = { if (!isEditing) navController.navigate("edit_math/${alarm.id}") }
+                    onClick = {
+                        if (!isEditing) navController.navigate("edit_math/${alarm.id}")
+                    }
                 )
             }
         }
@@ -84,7 +85,7 @@ fun MathAlarmListScreen(navController: NavController) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MathAlarmItem(
-    alarm: Alarm,
+    alarm: MathAlarm,
     isEditing: Boolean,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -100,15 +101,16 @@ fun MathAlarmItem(
             )
         },
         supportingContent = {
-            Text("Математический", color = Color(0xFFAAAAAA))
+            Text(
+                text = alarm.label,
+                color = Color(0xFFAAAAAA)
+            )
         },
         leadingContent = if (isEditing) {
             {
                 IconButton(onClick = onDelete) {
                     Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .background(Color.Red, CircleShape),
+                        modifier = Modifier.size(28.dp).background(Color.Red, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("–", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -116,9 +118,7 @@ fun MathAlarmItem(
                 }
             }
         } else null,
-        trailingContent = {
-            Switch(checked = alarm.enabled, onCheckedChange = onToggle)
-        },
+        trailingContent = { Switch(checked = alarm.enabled, onCheckedChange = onToggle) },
         modifier = Modifier.clickable(enabled = !isEditing, onClick = onClick)
     )
     Divider(color = Color(0xFF333333))
