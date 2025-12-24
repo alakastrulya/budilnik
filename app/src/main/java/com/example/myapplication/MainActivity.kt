@@ -4,15 +4,21 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,11 +66,23 @@ fun AlarmListScreen(navController: NavController) {
     )
 
     val alarms by viewModel.alarms.collectAsState(initial = emptyList())
+    var isEditing by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Будильники", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    if (isEditing) {
+                        TextButton(onClick = { isEditing = false }) {
+                            Text("Готово", color = Color(0xFF007AFF))
+                        }
+                    } else {
+                        TextButton(onClick = { isEditing = true }) {
+                            Text("Править", color = Color(0xFF007AFF))
+                        }
+                    }
+                },
                 actions = {
                     IconButton(onClick = { navController.navigate("add") }) {
                         Icon(Icons.Filled.Add, contentDescription = "Добавить будильник")
@@ -78,11 +96,19 @@ fun AlarmListScreen(navController: NavController) {
             items(alarms, key = { it.id }) { alarm ->
                 AlarmItem(
                     alarm = alarm,
+                    isEditing = isEditing,
                     onToggle = { enabled ->
                         val updated = alarm.copy(enabled = enabled)
                         viewModel.updateAlarm(updated, context)
                     },
-                    onClick = { navController.navigate("edit/${alarm.id}") }
+                    onDelete = {
+                        viewModel.deleteAlarm(alarm, context)
+                    },
+                    onClick = {
+                        if (!isEditing) {
+                            navController.navigate("edit/${alarm.id}")
+                        }
+                    }
                 )
             }
         }
@@ -91,7 +117,13 @@ fun AlarmListScreen(navController: NavController) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmItem(alarm: Alarm, onToggle: (Boolean) -> Unit, onClick: () -> Unit) {
+fun AlarmItem(
+    alarm: Alarm,
+    isEditing: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+    onClick: () -> Unit
+) {
     ListItem(
         headlineContent = {
             Text(
@@ -107,13 +139,30 @@ fun AlarmItem(alarm: Alarm, onToggle: (Boolean) -> Unit, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
         },
+        leadingContent = if (isEditing) {
+            {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .background(Color.Red, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("–", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        } else null,
         trailingContent = {
             Switch(
                 checked = alarm.enabled,
                 onCheckedChange = onToggle
             )
         },
-        modifier = Modifier.clickable(onClick = onClick)
+        modifier = Modifier.clickable(enabled = !isEditing, onClick = onClick)
     )
-    Divider() // В Material 3 это просто Divider(), а не HorizontalDivider
+    Divider()
 }
