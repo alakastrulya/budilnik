@@ -6,7 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,18 +43,112 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            // Временно используем стандартную MaterialTheme (тёмная, как в iOS Clock)
             MaterialTheme(colorScheme = darkColorScheme()) {
                 val navController = rememberNavController()
-                NavHost(navController = navController, startDestination = "main") {
-                    composable("main") { AlarmListScreen(navController) }
-                    composable("add") { AddEditAlarmScreen(navController) }
-                    composable("edit/{alarmId}") { backStackEntry ->
+
+                NavHost(navController = navController, startDestination = "home") {
+                    composable("home") { HomeScreen(navController) }
+                    composable("simple") { AlarmListScreen(navController) }
+                    composable("add_simple") { AddEditAlarmScreen(navController) }
+                    composable("edit_simple/{alarmId}") { backStackEntry ->
                         val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
                         AddEditAlarmScreen(navController, alarmId)
                     }
+                    composable("math") { MathAlarmListScreen(navController) }
+                    composable("add_math") { AddEditMathAlarmScreen(navController) }
+                    composable("edit_math/{alarmId}") { backStackEntry ->
+                        val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+                        AddEditMathAlarmScreen(navController, alarmId)
+                    }
+                    // Здесь потом добавим маршруты для других типов будильников
+                    // composable("math") { MathAlarmScreen(navController) }
+                    // composable("orientation") { OrientationAlarmScreen(navController) }
+                    // composable("location") { LocationAlarmScreen(navController) }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(navController: NavController) {
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Будильник", fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+            )
+        },
+        containerColor = Color.Black,
+        contentColor = Color.White
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .background(Color.Black),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // 1. Обычный будильник
+            AlarmTypeCard(
+                title = "Обычный",
+                description = "Простой будильник по времени",
+                onClick = { navController.navigate("simple") }
+            )
+
+            // 2. Математический
+            AlarmTypeCard(
+                title = "Математический",
+                description = "Решите пример, чтобы выключить",
+                onClick = { navController.navigate("math") }
+            )
+            // 3. По ориентации
+            AlarmTypeCard(
+                title = "По ориентации",
+                description = "Сработает в горизонтальном положении",
+                onClick = { /* Пока заглушка */ }
+            )
+
+            // 4. По геолокации
+            AlarmTypeCard(
+                title = "По геолокации",
+                description = "Сработает в заданном месте",
+                onClick = { /* Пока заглушка */ }
+            )
+        }
+    }
+}
+
+@Composable
+fun AlarmTypeCard(title: String, description: String, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth(0.9f)
+            .height(100.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(description, fontSize = 16.sp, color = Color(0xFFAAAAAA))
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,  // нужно добавить импорт: import androidx.compose.material.icons.filled.ChevronRight
+                contentDescription = null,
+                tint = Color(0xFFAAAAAA),
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }
@@ -84,7 +186,7 @@ fun AlarmListScreen(navController: NavController) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = { navController.navigate("add") }) {
+                    IconButton(onClick = { navController.navigate("add_simple") }) {
                         Icon(Icons.Filled.Add, contentDescription = "Добавить будильник")
                     }
                 }
