@@ -66,10 +66,12 @@ class MainActivity : ComponentActivity() {
                         val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
                         AddEditOrientationAlarmScreen(navController, alarmId)
                     }
-                    // Здесь потом добавим маршруты для других типов будильников
-                    // composable("math") { MathAlarmScreen(navController) }
-                    // composable("orientation") { OrientationAlarmScreen(navController) }
-                    // composable("location") { LocationAlarmScreen(navController) }
+                    composable("location") { LocationAlarmListScreen(navController) }
+                    composable("add_location") { AddEditLocationAlarmScreen(navController) }
+                    composable("edit_location/{alarmId}") { backStackEntry ->
+                        val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+                        AddEditLocationAlarmScreen(navController, alarmId)
+                    }
                 }
             }
         }
@@ -121,8 +123,7 @@ fun HomeScreen(navController: NavController) {
             AlarmTypeCard(
                 title = "По геолокации",
                 description = "Сработает в заданном месте",
-                onClick = { /* Пока заглушка */ }
-            )
+                onClick = { navController.navigate("location") }            )
         }
     }
 }
