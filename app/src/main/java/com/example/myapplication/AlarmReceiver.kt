@@ -10,13 +10,18 @@ class AlarmReceiver : BroadcastReceiver() {
         val label = intent.getStringExtra("label") ?: "Будильник"
         val type = intent.getStringExtra("type") ?: "simple"
 
+        val soundUri = intent.getStringExtra("sound_uri") ?: ""
+        val vibrate = intent.getBooleanExtra("vibrate", true)
+
         val ringIntent = when (type) {
             "math" -> Intent(context, MathAlarmRingActivity::class.java)
             "orientation" -> Intent(context, OrientationAlarmRingActivity::class.java)
-            else -> Intent(context, AlarmRingActivity::class.java)  // simple и любой другой
+            else -> Intent(context, AlarmRingActivity::class.java) // simple и геолокация
         }.apply {
             putExtra("alarm_id", alarmId)
             putExtra("label", label)
+            putExtra("sound_uri", soundUri)      // ← передаём звук
+            putExtra("vibrate", vibrate)         // ← передаём вибрацию
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 

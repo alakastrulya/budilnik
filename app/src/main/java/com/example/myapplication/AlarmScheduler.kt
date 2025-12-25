@@ -53,10 +53,15 @@ object AlarmScheduler {
             else -> return
         }
 
+        val soundUri = if (alarm is SimpleAlarm) alarm.soundUri else ""
+        val vibrate = if (alarm is SimpleAlarm) alarm.vibrate else true
+
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra("alarm_id", id)
             putExtra("label", label)
             putExtra("type", type)
+            putExtra("sound_uri", soundUri)
+            putExtra("vibrate", vibrate)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(

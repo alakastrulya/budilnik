@@ -7,7 +7,7 @@ import android.content.Context
 
 @Database(
     entities = [SimpleAlarm::class, MathAlarm::class, OrientationAlarm::class, LocationAlarm::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

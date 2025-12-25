@@ -1,13 +1,21 @@
     package com.example.myapplication
 
+    import android.app.Activity
     import android.content.Context
+    import android.content.Intent
+    import android.media.RingtoneManager
+    import android.net.Uri
+    import androidx.activity.compose.rememberLauncherForActivityResult
+    import androidx.activity.result.contract.ActivityResultContracts
     import androidx.compose.foundation.background
+    import androidx.compose.foundation.clickable
     import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
     import androidx.compose.foundation.layout.*
     import androidx.compose.foundation.lazy.LazyColumn
     import androidx.compose.foundation.lazy.rememberLazyListState
     import androidx.compose.foundation.text.selection.TextSelectionColors
     import androidx.compose.material.icons.Icons
+    import androidx.compose.material.icons.filled.ChevronRight
     import androidx.compose.material.icons.filled.Close
     import androidx.compose.material3.*
     import androidx.compose.runtime.*
@@ -49,13 +57,39 @@
         var minute by remember { mutableStateOf(0) }
         var label by remember { mutableStateOf("Будильник") }
 
+        // ← ПЕРЕМЕННЫЕ ЗВУКА И ВИБРАЦИИ ДОЛЖНЫ БЫТЬ ЗДЕСЬ!
+        var soundUri by remember { mutableStateOf("") }
+        var vibrate by remember { mutableStateOf(true) }
+        var selectedSound by remember { mutableStateOf("Стандартный") }
+
+        // Запуск выбора рингтона
+        val ringtoneLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)?.let { uri ->
+                    val ringtone = RingtoneManager.getRingtone(context, uri)
+                    selectedSound = ringtone?.getTitle(context) ?: "Выбранный звук"
+                    soundUri = uri.toString()
+                }
+            }
+        }
+
+        // Загрузка существующего будильника
         LaunchedEffect(alarmId) {
             if (alarmId != null && alarmId != 0) {
                 val allAlarms = database.simpleAlarmDao().getAllAlarms().first()
-                allAlarms.find { it.id == alarmId }?.let {
-                    hour = it.hour
-                    minute = it.minute
-                    label = it.label
+                allAlarms.find { it.id == alarmId }?.let { alarm ->
+                    hour = alarm.hour
+                    minute = alarm.minute
+                    label = alarm.label
+                    vibrate = alarm.vibrate
+                    soundUri = alarm.soundUri
+                    if (alarm.soundUri.isNotEmpty()) {
+                        val uri = Uri.parse(alarm.soundUri)
+                        val ringtone = RingtoneManager.getRingtone(context, uri)
+                        selectedSound = ringtone?.getTitle(context) ?: "Выбранный звук"
+                    }
                 }
             }
         }
@@ -76,7 +110,9 @@
                                 hour = hour,
                                 minute = minute,
                                 label = label,
-                                enabled = true
+                                enabled = true,
+                                soundUri = soundUri,
+                                vibrate = vibrate
                             )
                             if (alarmId == null || alarmId == 0) {
                                 viewModel.insertAlarm(newAlarm, context)
@@ -128,6 +164,50 @@
                         .fillMaxWidth(0.8f)
                         .background(Color.Transparent)
                 )
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                // Выбор звука
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(0.8f)
+                        .clickable {
+                            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Выберите звук будильника")
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, if (soundUri.isNotEmpty()) Uri.parse(soundUri) else null)
+                            }
+                            ringtoneLauncher.launch(intent)
+                        }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Звук", color = Color.White, fontSize = 18.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text(selectedSound, color = Color(0xFFAAAAAA), fontSize = 16.sp)
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color(0xFFAAAAAA))
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Вибрация
+                Row(
+                    modifier = Modifier.fillMaxWidth(0.8f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Вибрация", color = Color.White, fontSize = 18.sp)
+                    Spacer(Modifier.weight(1f))
+                    Switch(
+                        checked = vibrate,
+                        onCheckedChange = { vibrate = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color(0xFF007AFF),
+                            checkedTrackColor = Color(0xFF007AFF).copy(alpha = 0.5f)
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(40.dp))
             }
         }
     }
@@ -140,20 +220,34 @@
         modifier: Modifier = Modifier
     ) {
         val listState = rememberLazyListState()
-        val items = range.toList()
-
-        // Синхронизация: при изменении value снаружи — скроллим к нему
-        LaunchedEffect(value) {
-            listState.animateScrollToItem(value - range.first)
+        val infiniteItems = remember {
+            // Создаём бесконечный список: ... -2, -1, 0, 1, 2 ... но отображаем только 0–23
+            generateSequence(range.last) { it - 1 }
+                .take(range.count())
+                .toList() +
+                    (0..range.last * 3).toList()  // 3 полных цикла для плавной прокрутки
         }
 
-        // Обратная связь: когда пользователь скроллит — определяем новое значение и вызываем onValueChange
+        // Центрируем на текущем значении при первом запуске
+        LaunchedEffect(Unit) {
+            val offset = range.count() + value
+            listState.scrollToItem(offset)
+        }
+
+        // Синхронизация с внешним value
+        LaunchedEffect(value) {
+            val targetIndex = range.count() + value + range.count() // в середине списка
+            listState.animateScrollToItem(targetIndex)
+        }
+
+        // Определяем текущее значение по центру списка
         val coroutineScope = rememberCoroutineScope()
         LaunchedEffect(listState) {
             snapshotFlow { listState.firstVisibleItemIndex }
                 .collect { index ->
-                    val newValue = items.getOrNull(index) ?: value
-                    if (newValue != value) {
+                    val adjustedIndex = (index - range.count()) % range.count()
+                    val newValue = if (adjustedIndex < 0) adjustedIndex + range.count() else adjustedIndex
+                    if (newValue in range && newValue != value) {
                         onValueChange(newValue)
                     }
                 }
@@ -165,8 +259,8 @@
                 flingBehavior = rememberSnapFlingBehavior(lazyListState = listState),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(items.size) { index ->
-                    val number = items[index]
+                items(infiniteItems.size) { index ->
+                    val number = infiniteItems[index] % range.count()
                     Text(
                         text = String.format("%02d", number),
                         fontSize = 48.sp,
