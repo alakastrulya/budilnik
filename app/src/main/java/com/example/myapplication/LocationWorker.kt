@@ -1,8 +1,13 @@
 package com.example.myapplication
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
 import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.google.android.gms.location.LocationServices
@@ -19,14 +24,12 @@ class LocationWorker(private val appContext: Context, params: WorkerParameters) 
         val fusedLocationClient = LocationServices.getFusedLocationProviderClient(appContext)
 
         try {
-            // Принудительно запрашиваем свежую локацию
             val cancellationToken = CancellationTokenSource()
             val locationResult = fusedLocationClient.getCurrentLocation(
                 Priority.PRIORITY_HIGH_ACCURACY,
                 cancellationToken.token
             )
 
-            // Tasks.await вместо .await()
             val location = Tasks.await(locationResult)
 
             if (location != null) {
@@ -58,9 +61,61 @@ class LocationWorker(private val appContext: Context, params: WorkerParameters) 
                             Log.d("LocationWorker", "🎉 БУДИЛЬНИК СРАБОТАЛ! ${alarm.label}")
 
                             val intent = Intent(appContext, LocationAlarmRingActivity::class.java).apply {
+                                putExtra("alarm_id", alarm.id)
+                                putExtra("label", alarm.label)
+                                putExtra("sound_uri", alarm.soundUri)
+                                putExtra("ring_mode", alarm.ringMode)
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                             }
-                            appContext.startActivity(intent)
+
+                            val pendingIntent = PendingIntent.getActivity(
+                                appContext,
+                                alarm.id,
+                                intent,
+                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                            )
+
+                            try {
+                                pendingIntent.send()
+                                Log.d("LocationWorker", "Будильник запущен через ресивер: ${alarm.label}")
+                            } catch (e: Exception) {
+                                Log.e("LocationWorker", "Не удалось запустить ресивер", e)
+                            }
+
+                            val notification = NotificationCompat.Builder(appContext, "alarm_channel")
+                                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                                .setContentTitle("Будильник сработал!")
+                                .setContentText(alarm.label)
+                                .setPriority(NotificationCompat.PRIORITY_MAX)
+                                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                                .setFullScreenIntent(pendingIntent, true)
+                                .setAutoCancel(false)
+                                .setOngoing(true)
+                                .setSound(
+                                    if (alarm.soundUri.isNotEmpty()) {
+                                        Uri.parse(alarm.soundUri)
+                                    } else {
+                                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                                            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                                    }
+                                )
+
+                                .apply {
+                                    if (alarm.ringMode != 1) {
+                                        setVibrate(longArrayOf(0, 1000, 500, 1000))
+                                    }
+                                }
+                                .build()
+                            NotificationManagerCompat.from(appContext).notify(alarm.id, notification)
+
+
+                            val database = appContext.appDatabase()
+                            val dao = database.locationAlarmDao()
+                            runBlocking {
+                                dao.insert(alarm.copy(enabled = false))
+                            }
+                            Log.d("LocationWorker", "Будильник '${alarm.label}' отключён после срабатывания")
                         }
                     }
                 }

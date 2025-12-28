@@ -1,3 +1,38 @@
 <resources>
-    <string name="app_name">My Application</string>
+    <string name="app_name">Oyau!</string>
+    <string name="new_alarm">Новый будильник</string>
+    <string name="new_geo_alarm">Новый геобудильник</string>
+    <string name="math_alarm_title">Математический будильник</string>
+    <string name="edit">Редактировать</string>
+    <string name="cancel">Отмена</string>
+    <string name="save">Сохранить</string>
+    <string name="label">Название</string>
+
+    <string name="sound">Звук</string>
+    <string name="choose_alarm_sound">Выберите звук будильника</string>
+    <string name="default_sound">Стандартный</string>
+    <string name="sound_vibration">Звук + вибрация</string>
+    <string name="sound_only">Только звук</string>
+    <string name="vibration_only">Только вибрация</string>
+
+    <string name="difficulty">Сложность</string>
+    <string name="easy">Лёгкая</string>
+    <string name="medium">Средняя</string>
+    <string name="hard">Сложная</string>
+
+    <string name="location_arrival">Будильник сработает при прибытии в заданное место</string>
+    <string name="place_coordinates">Координаты места</string>
+    <string name="latitude">Широта (latitude)</string>
+    <string name="longitude">Долгота (longitude)</string>
+    <string name="radius_meters">Радиус (метры)</string>
+    <string name="location_permission_required">Для работы геобудильника нужны разрешения на локацию (включая "Всегда")!</string>
+    <string name="location_permission_save_denied">Нельзя сохранить: дайте разрешения на локацию (включая "Разрешить всегда")</string>
+
+    <string name="language">Язык</string>
+    <string name="russian">Русский</string>
+    <string name="english">English</string>
+    <string name="kazakh">Қазақша</string>
+
+    <string name="check_answer">Проверить</string>
+    <string name="incorrect_answer">Неверно!</string>
 </resources>

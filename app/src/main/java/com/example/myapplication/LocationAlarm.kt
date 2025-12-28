@@ -11,5 +11,7 @@ data class LocationAlarm(
     val label: String = "Будильник",
     val latitude: Double,
     val longitude: Double,
-    val radius: Float = 100f  // метров
+    val radius: Float = 500f,
+    val soundUri: String = "",
+    val ringMode: Int = 0
 )

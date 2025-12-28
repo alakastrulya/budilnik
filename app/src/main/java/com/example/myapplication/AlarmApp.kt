@@ -10,12 +10,12 @@ class AlarmApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Создаём базу один раз при старте приложения
+
         database = AppDatabase.getDatabase(this)
     }
 }
 
-// Вспомогательная функция для доступа из Composable
+
 fun Context.appDatabase(): AppDatabase {
     return (this.applicationContext as AlarmApp).database
 }

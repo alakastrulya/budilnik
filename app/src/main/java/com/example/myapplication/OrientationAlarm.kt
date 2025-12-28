@@ -9,5 +9,7 @@ data class OrientationAlarm(
     val hour: Int,
     val minute: Int,
     val enabled: Boolean = true,
-    val label: String = "Будильник"
+    val label: String = "Будильник",
+    val soundUri: String = "",
+    val ringMode: Int = 0
 )

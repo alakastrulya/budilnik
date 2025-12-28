@@ -20,4 +20,5 @@ interface LocationAlarmDao {
 
     @Delete
     suspend fun delete(alarm: LocationAlarm)
+
 }

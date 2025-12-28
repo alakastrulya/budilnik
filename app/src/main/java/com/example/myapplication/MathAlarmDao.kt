@@ -17,4 +17,7 @@ interface MathAlarmDao {
 
     @Delete
     suspend fun delete(alarm: MathAlarm)
+
+    @Query("SELECT * FROM math_alarms")
+    fun getAllAlarmsBlocking(): List<MathAlarm>
 }

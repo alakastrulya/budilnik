@@ -17,4 +17,7 @@ interface OrientationAlarmDao {
 
     @Delete
     suspend fun delete(alarm: OrientationAlarm)
+
+    @Query("SELECT * FROM orientation_alarms")
+    fun getAllAlarmsBlocking(): List<OrientationAlarm>
 }

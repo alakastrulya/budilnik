@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MathAlarmViewModel(private val dao: MathAlarmDao) : ViewModel() {
 
@@ -16,6 +17,9 @@ class MathAlarmViewModel(private val dao: MathAlarmDao) : ViewModel() {
             dao.insert(alarm)
             if (alarm.enabled) {
                 AlarmScheduler.scheduleAlarm(context, alarm, "math")
+                withContext(Dispatchers.Main) {
+                    AlarmAppWidgetProvider.updateAllWidgets(context)
+                }
             }
         }
     }
@@ -25,6 +29,9 @@ class MathAlarmViewModel(private val dao: MathAlarmDao) : ViewModel() {
             dao.insert(alarm)
             if (alarm.enabled) {
                 AlarmScheduler.scheduleAlarm(context, alarm, "math")
+                withContext(Dispatchers.Main) {
+                    AlarmAppWidgetProvider.updateAllWidgets(context)
+                }
             } else {
                 AlarmScheduler.cancelAlarm(context, alarm)
             }
@@ -35,6 +42,9 @@ class MathAlarmViewModel(private val dao: MathAlarmDao) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             dao.delete(alarm)
             AlarmScheduler.cancelAlarm(context, alarm)
+            withContext(Dispatchers.Main) {
+                AlarmAppWidgetProvider.updateAllWidgets(context)
+            }
         }
     }
 }

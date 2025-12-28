@@ -11,8 +11,9 @@ import androidx.core.content.ContextCompat.startActivity
 import java.util.Calendar
 
 object AlarmScheduler {
-
     private const val TAG = "AlarmScheduler"
+
+    private fun getRequestCode(alarmId: Int): Int = if (alarmId == 0) 10000 else alarmId
 
     fun scheduleAlarm(context: Context, alarm: Any, type: String) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -24,11 +25,11 @@ object AlarmScheduler {
             }
         }
 
-        // Извлекаем поля отдельно — теперь с поддержкой OrientationAlarm
         val id = when (alarm) {
             is SimpleAlarm -> alarm.id
             is MathAlarm -> alarm.id
             is OrientationAlarm -> alarm.id
+            is LocationAlarm -> alarm.id
             else -> return
         }
 
@@ -50,23 +51,40 @@ object AlarmScheduler {
             is SimpleAlarm -> alarm.label
             is MathAlarm -> alarm.label
             is OrientationAlarm -> alarm.label
-            else -> return
+            is LocationAlarm -> alarm.label
+            else -> "Будильник"
         }
 
-        val soundUri = if (alarm is SimpleAlarm) alarm.soundUri else ""
-        val vibrate = if (alarm is SimpleAlarm) alarm.vibrate else true
+        val soundUri = when (alarm) {
+            is SimpleAlarm -> alarm.soundUri
+            is MathAlarm -> alarm.soundUri
+            is OrientationAlarm -> alarm.soundUri
+            is LocationAlarm -> alarm.soundUri
+            else -> ""
+        }
+
+        val ringMode = when (alarm) {
+            is SimpleAlarm -> alarm.ringMode
+            is MathAlarm -> alarm.ringMode
+            is OrientationAlarm -> alarm.ringMode
+            is LocationAlarm -> alarm.ringMode
+            else -> 0
+        }
+
+
+        cancelAlarm(context, id)
 
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra("alarm_id", id)
             putExtra("label", label)
             putExtra("type", type)
             putExtra("sound_uri", soundUri)
-            putExtra("vibrate", vibrate)
+            putExtra("ring_mode", ringMode)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            id,
+            getRequestCode(id),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -76,53 +94,58 @@ object AlarmScheduler {
             set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }
 
-        try {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                calendar.timeInMillis,
-                pendingIntent
-            )
-            Log.d(TAG, "Alarm scheduled: $type id=$id at ${hour}:${minute}")
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Failed to schedule alarm", e)
-        }
+        alarmManager.setExactAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            calendar.timeInMillis,
+            pendingIntent
+        )
+        Log.d(TAG, "Будильник запланирован: $type id=$id ${hour}:${minute}")
     }
 
-    fun cancelAlarm(context: Context, alarm: Any) {
+    private fun cancelAlarm(context: Context, alarmId: Int) {
+        if (alarmId == 0) return
+
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-
-        val id = when (alarm) {
-            is SimpleAlarm -> alarm.id
-            is MathAlarm -> alarm.id
-            is OrientationAlarm -> alarm.id
-            else -> return
-        }
-
         val intent = Intent(context, AlarmReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            id,
+            getRequestCode(alarmId),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-
         alarmManager.cancel(pendingIntent)
-        Log.d(TAG, "Alarm cancelled for id $id")
+        Log.d(TAG, "Будильник отменён id=$alarmId")
+    }
+
+
+    fun cancelAlarm(context: Context, alarm: SimpleAlarm) {
+        cancelAlarm(context, alarm.id)
+    }
+
+    fun cancelAlarm(context: Context, alarm: MathAlarm) {
+        cancelAlarm(context, alarm.id)
+    }
+
+    fun cancelAlarm(context: Context, alarm: OrientationAlarm) {
+        cancelAlarm(context, alarm.id)
+    }
+
+    fun cancelAlarm(context: Context, alarm: LocationAlarm) {
+        cancelAlarm(context, alarm.id)
     }
 
     private fun requestExactAlarmPermission(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
             try {
                 context.startActivity(intent)
             } catch (e: Exception) {
-                Log.e(TAG, "Cannot open exact alarm permission screen", e)
+                Log.e(TAG, "Не удалось открыть настройки", e)
             }
         }
     }

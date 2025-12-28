@@ -1,6 +1,16 @@
 package com.example.myapplication
 
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -19,17 +29,88 @@ import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 
 class MathAlarmRingActivity : ComponentActivity() {
+
+    var mediaPlayer: MediaPlayer? = null
+    var vibrator: Vibrator? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val label = intent.getStringExtra("label") ?: "Будильник"
+
+        val soundUriStr = intent.getStringExtra("sound_uri") ?: ""
+        val ringMode = intent.getIntExtra("ring_mode", 0)
+        val playSound = ringMode != 2
+        val playVibrate = ringMode != 1
+
+
+        if (playSound) {
+            mediaPlayer = MediaPlayer().apply {
+                try {
+                    val uri = if (soundUriStr.isNotEmpty()) {
+                        Uri.parse(soundUriStr)
+                    } else {
+                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                    }
+
+                    setDataSource(this@MathAlarmRingActivity, uri)
+
+                    isLooping = true
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        setAudioStreamType(AudioManager.STREAM_ALARM)
+                    }
+                    prepare()
+                    start()
+                    Log.d("AlarmRing", "Звук успешно запущен: $uri")
+                } catch (e: Exception) {
+                    Log.e("AlarmRing", "Не удалось проиграть выбранный звук, используем системный", e)
+                    reset()
+                    val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                    setDataSource(this@MathAlarmRingActivity, defaultUri)
+                    prepare()
+                    start()
+                }
+            }
+        }
+        if (playVibrate) {
+            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(1000, 500), 0))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(longArrayOf(1000, 500), 0)
+            }
+        }
+
 
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 MathRingScreen(label = label, onCorrectAnswer = { finish() })
             }
         }
+
+
     }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        mediaPlayer?.stop()
+        mediaPlayer?.release()
+        vibrator?.cancel()
+        mediaPlayer = null
+        vibrator = null
+    }
+
 }
 
 @Composable

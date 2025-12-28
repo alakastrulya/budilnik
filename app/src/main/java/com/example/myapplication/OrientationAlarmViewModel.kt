@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class OrientationAlarmViewModel(private val dao: OrientationAlarmDao) : ViewModel() {
 
@@ -15,6 +16,9 @@ class OrientationAlarmViewModel(private val dao: OrientationAlarmDao) : ViewMode
             dao.insert(alarm)
             if (alarm.enabled) {
                 AlarmScheduler.scheduleAlarm(context, alarm, "orientation")
+                withContext(Dispatchers.Main) {
+                    AlarmAppWidgetProvider.updateAllWidgets(context)
+                }
             }
         }
     }
@@ -24,6 +28,9 @@ class OrientationAlarmViewModel(private val dao: OrientationAlarmDao) : ViewMode
             dao.insert(alarm)
             if (alarm.enabled) {
                 AlarmScheduler.scheduleAlarm(context, alarm, "orientation")
+                withContext(Dispatchers.Main) {
+                    AlarmAppWidgetProvider.updateAllWidgets(context)
+                }
             } else {
                 AlarmScheduler.cancelAlarm(context, alarm)
             }
@@ -34,6 +41,9 @@ class OrientationAlarmViewModel(private val dao: OrientationAlarmDao) : ViewMode
         viewModelScope.launch(Dispatchers.IO) {
             dao.delete(alarm)
             AlarmScheduler.cancelAlarm(context, alarm)
+            withContext(Dispatchers.Main) {
+                AlarmAppWidgetProvider.updateAllWidgets(context)
+            }
         }
     }
 }

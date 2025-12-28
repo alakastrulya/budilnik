@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root_large"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="24dp">
+
+
+    <TextView
+        android:id="@+id/widget_title_large"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Следующий будильник"
+        android:textColor="#CCFFFFFF"
+        android:textSize="16sp"
+    android:fontFamily="sans-serif-medium" />
+
+    <TextView
+        android:id="@+id/widget_time_large"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+    android:text="--:--"
+    android:textColor="#FFFFFF"
+    android:textSize="48sp"
+    android:fontFamily="sans-serif-light"
+    android:letterSpacing="0.05"
+    android:includeFontPadding="false" />
+
+    <TextView
+        android:id="@+id/widget_label_large"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+    android:layout_marginStart="24dp"
+    android:layout_marginEnd="24dp"
+    android:text="Нет активных будильников"
+    android:textColor="#BBBBBB"
+    android:textSize="17sp"
+    android:gravity="center"
+    android:maxLines="3"
+    android:ellipsize="end" />
+
+    <FrameLayout
+        android:id="@+id/widget_disable_button_large"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginTop="24dp"
+    android:visibility="gone">
+
+    <ImageView
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:background="@drawable/widget_red_circle"
+    android:scaleType="fitXY" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="–"
+        android:textColor="#FFFFFF"
+        android:textSize="32sp"
+    android:textStyle="bold" />
+</FrameLayout>
+
+    </LinearLayout>

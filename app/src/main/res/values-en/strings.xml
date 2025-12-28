@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">Oyau!</string>
+    <string name="new_alarm">New Alarm</string>
+    <string name="new_geo_alarm">New Geo Alarm</string>
+    <string name="math_alarm_title">Math Alarm</string>
+    <string name="edit">Edit</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="label">Label</string>
+
+    <string name="sound">Sound</string>
+    <string name="choose_alarm_sound">Choose alarm sound</string>
+    <string name="default_sound">Default</string>
+    <string name="sound_vibration">Sound + Vibration</string>
+    <string name="sound_only">Sound only</string>
+    <string name="vibration_only">Vibration only</string>
+
+    <string name="difficulty">Difficulty</string>
+    <string name="easy">Easy</string>
+    <string name="medium">Medium</string>
+    <string name="hard">Hard</string>
+
+    <string name="location_arrival">The alarm will trigger when arriving at the set location</string>
+    <string name="place_coordinates">Place coordinates</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="radius_meters">Radius (meters)</string>
+    <string name="location_permission_required">Location permissions are required for geo alarms (including "Always")!</string>
+    <string name="location_permission_save_denied">Cannot save: allow location permissions (including "Allow always")</string>
+
+    <string name="language">Language</string>
+    <string name="russian">Russian</string>
+    <string name="english">English</string>
+    <string name="kazakh">Kazakh</string>
+
+    <string name="check_answer">Check</string>
+    <string name="incorrect_answer">Incorrect!</string>
+</resources>

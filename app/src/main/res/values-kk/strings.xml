@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">Oyau!</string>
+    <string name="new_alarm">Жаңа дабыл</string>
+    <string name="new_geo_alarm">Жаңа геодабыл</string>
+    <string name="math_alarm_title">Математикалық дабыл</string>
+    <string name="edit">Өңдеу</string>
+    <string name="cancel">Болдырмау</string>
+    <string name="save">Сақтау</string>
+    <string name="label">Атауы</string>
+
+    <string name="sound">Дыбыс</string>
+    <string name="choose_alarm_sound">Дабыл дыбысын таңдаңыз</string>
+    <string name="default_sound">Әдеттегі</string>
+    <string name="sound_vibration">Дыбыс + вибрация</string>
+    <string name="sound_only">Тек дыбыс</string>
+    <string name="vibration_only">Тек вибрация</string>
+
+    <string name="difficulty">Қиындық</string>
+    <string name="easy">Оңай</string>
+    <string name="medium">Орташа</string>
+    <string name="hard">Қиын</string>
+
+    <string name="location_arrival">Көрсетілген жерге жеткенде дабыл іске қосылады</string>
+    <string name="place_coordinates">Орын координаталары</string>
+    <string name="latitude">Ендік (latitude)</string>
+    <string name="longitude">Бойлық (longitude)</string>
+    <string name="radius_meters">Радиус (метр)</string>
+    <string name="location_permission_required">Геодабыл үшін локацияға рұқсаттар қажет ("Әрқашан" қоса)!</string>
+    <string name="location_permission_save_denied">Сақтау мүмкін емес: локация рұқсатын беріңіз ("Әрқашан рұқсат ету")</string>
+
+    <string name="language">Тіл</string>
+    <string name="russian">Орысша</string>
+    <string name="english">Ағылшынша</string>
+    <string name="kazakh">Қазақша</string>
+
+    <string name="check_answer">Тексеру</string>
+    <string name="incorrect_answer">Дұрыс емес!</string>
+</resources>

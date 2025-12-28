@@ -10,6 +10,7 @@ data class SimpleAlarm(
     val minute: Int,
     val enabled: Boolean = true,
     val label: String = "Будильник",
-    val soundUri: String = "",  // URI выбранного рингтона (пусто = стандартный)
-    val vibrate: Boolean = true  // по умолчанию вибрация включена
+    val soundUri: String = "",
+    val ringMode: Int = 0
+
 )

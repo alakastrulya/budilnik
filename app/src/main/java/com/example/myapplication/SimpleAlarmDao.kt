@@ -17,4 +17,7 @@ interface SimpleAlarmDao {
 
     @Delete
     suspend fun delete(alarm: SimpleAlarm)
+
+    @Query("SELECT * FROM simple_alarms")
+    fun getAllAlarmsBlocking(): List<SimpleAlarm>
 }

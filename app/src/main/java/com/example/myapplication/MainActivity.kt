@@ -1,9 +1,19 @@
 package com.example.myapplication
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +32,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,45 +50,100 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        createNotificationChannel()
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                val navController = rememberNavController()
+                var showMainScreen by remember { mutableStateOf(false) }
+                if (showMainScreen) {
+                    val navController = rememberNavController()
 
-                NavHost(navController = navController, startDestination = "home") {
-                    composable("home") { HomeScreen(navController) }
-                    composable("simple") { AlarmListScreen(navController) }
-                    composable("add_simple") { AddEditAlarmScreen(navController) }
-                    composable("edit_simple/{alarmId}") { backStackEntry ->
-                        val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
-                        AddEditAlarmScreen(navController, alarmId)
+                    NavHost(
+                        navController = navController,
+                        startDestination = "home",
+                        enterTransition = {
+                            fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.95f, animationSpec = tween(300))
+                        },
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.95f, animationSpec = tween(300))
+                        },
+                        popEnterTransition = {
+                            fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.95f, animationSpec = tween(300))
+                        },
+                        popExitTransition = {
+                            fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.95f, animationSpec = tween(300))
+                        }) {
+                        composable("home") { HomeScreen(navController) }
+                        composable("simple") { AlarmListScreen(navController) }
+                        composable("add_simple") { AddEditAlarmScreen(navController) }
+                        composable("edit_simple/{alarmId}") { backStackEntry ->
+                            val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+                            AddEditAlarmScreen(navController, alarmId)
+                        }
+                        composable("math") { MathAlarmListScreen(navController) }
+                        composable("add_math") { AddEditMathAlarmScreen(navController) }
+                        composable("edit_math/{alarmId}") { backStackEntry ->
+                            val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+                            AddEditMathAlarmScreen(navController, alarmId)
+                        }
+                        composable("orientation") { OrientationAlarmListScreen(navController) }
+                        composable("add_orientation") { AddEditOrientationAlarmScreen(navController) }
+                        composable("edit_orientation/{alarmId}") { backStackEntry ->
+                            val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+                            AddEditOrientationAlarmScreen(navController, alarmId)
+                        }
+                        composable("location") { LocationAlarmListScreen(navController) }
+                        composable("add_location") { AddEditLocationAlarmScreen(navController) }
+                        composable("edit_location/{alarmId}") { backStackEntry ->
+                            val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+                            AddEditLocationAlarmScreen(navController, alarmId)
+                        }
                     }
-                    composable("math") { MathAlarmListScreen(navController) }
-                    composable("add_math") { AddEditMathAlarmScreen(navController) }
-                    composable("edit_math/{alarmId}") { backStackEntry ->
-                        val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
-                        AddEditMathAlarmScreen(navController, alarmId)
-                    }
-                    composable("orientation") { OrientationAlarmListScreen(navController) }
-                    composable("add_orientation") { AddEditOrientationAlarmScreen(navController) }
-                    composable("edit_orientation/{alarmId}") { backStackEntry ->
-                        val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
-                        AddEditOrientationAlarmScreen(navController, alarmId)
-                    }
-                    composable("location") { LocationAlarmListScreen(navController) }
-                    composable("add_location") { AddEditLocationAlarmScreen(navController) }
-                    composable("edit_location/{alarmId}") { backStackEntry ->
-                        val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
-                        AddEditLocationAlarmScreen(navController, alarmId)
+                }
+                else {
+                    SplashBellAnimation {
+                        showMainScreen = true
+                        AlarmAppWidgetProvider.updateAllWidgets(this@MainActivity)
                     }
                 }
             }
+            AlarmAppWidgetProvider.updateAllWidgets(this)}
+    }
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "alarm_channel",
+                "Будильники",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Канал для срабатывания будильников"
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(channel)
         }
     }
+
+
+
+    override fun onResume() {
+        super.onResume()
+        AlarmAppWidgetProvider.updateAllWidgets(this)
+    }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,26 +167,22 @@ fun HomeScreen(navController: NavController) {
         ) {
             Spacer(modifier = Modifier.height(40.dp))
 
-            // 1. Обычный будильник
             AlarmTypeCard(
                 title = "Обычный",
                 description = "Простой будильник по времени",
                 onClick = { navController.navigate("simple") }
             )
 
-            // 2. Математический
             AlarmTypeCard(
                 title = "Математический",
                 description = "Решите пример, чтобы выключить",
                 onClick = { navController.navigate("math") }
             )
-            // 3. По ориентации
             AlarmTypeCard(
                 title = "По ориентации",
                 description = "Сработает в горизонтальном положении",
                 onClick = { navController.navigate("orientation") }            )
 
-            // 4. По геолокации
             AlarmTypeCard(
                 title = "По геолокации",
                 description = "Сработает в заданном месте",
@@ -150,7 +213,7 @@ fun AlarmTypeCard(title: String, description: String, onClick: () -> Unit) {
                 Text(description, fontSize = 16.sp, color = Color(0xFFAAAAAA))
             }
             Icon(
-                imageVector = Icons.Default.ChevronRight,  // нужно добавить импорт: import androidx.compose.material.icons.filled.ChevronRight
+                imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
                 tint = Color(0xFFAAAAAA),
                 modifier = Modifier.size(28.dp)
@@ -265,4 +328,56 @@ fun SimpleAlarmItem(
         modifier = Modifier.clickable(enabled = !isEditing, onClick = onClick)
     )
     Divider(color = Color(0xFF333333))
+
+
+}
+
+@Composable
+fun SplashBellAnimation(onAnimationEnd: () -> Unit) {
+    var startMain by remember { mutableStateOf(false) }
+
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.notification_bell))
+    val progress by animateLottieCompositionAsState(
+        composition,
+        iterations = 1,
+        isPlaying = true
+    )
+
+    LaunchedEffect(progress) {
+        if (progress == 1f) {
+            delay(500)
+            startMain = true
+            delay(600)
+            onAnimationEnd()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+        contentAlignment = Alignment.Center
+    ) {
+
+        AnimatedVisibility(
+            visible = !startMain,
+            exit = fadeOut(animationSpec = tween(600)) + scaleOut(animationSpec = tween(600))
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                LottieAnimation(
+                    composition = composition,
+                    progress = { progress },
+                    modifier = Modifier.size(300.dp)
+                )
+
+                Text(
+                    text = "Будильник",
+                    color = Color.White,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 40.dp)
+                )
+            }
+        }
+    }
 }

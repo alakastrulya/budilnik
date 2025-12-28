@@ -10,5 +10,7 @@ data class MathAlarm(
     val minute: Int,
     val enabled: Boolean = true,
     val label: String = "Будильник",
-    val difficulty: String = "Средняя"  // Лёгкая, Средняя, Сложная
+    val difficulty: String = "Средняя",  // Лёгкая, Средняя, Сложная
+    val soundUri: String = "",
+    val ringMode: Int = 0
 )

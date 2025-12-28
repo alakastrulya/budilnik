@@ -5,6 +5,7 @@
     import android.content.Intent
     import android.media.RingtoneManager
     import android.net.Uri
+    import android.util.Log
     import androidx.activity.compose.rememberLauncherForActivityResult
     import androidx.activity.result.contract.ActivityResultContracts
     import androidx.compose.foundation.background
@@ -57,12 +58,12 @@
         var minute by remember { mutableStateOf(0) }
         var label by remember { mutableStateOf("Будильник") }
 
-        // ← ПЕРЕМЕННЫЕ ЗВУКА И ВИБРАЦИИ ДОЛЖНЫ БЫТЬ ЗДЕСЬ!
-        var soundUri by remember { mutableStateOf("") }
-        var vibrate by remember { mutableStateOf(true) }
-        var selectedSound by remember { mutableStateOf("Стандартный") }
 
-        // Запуск выбора рингтона
+        var soundUri by remember { mutableStateOf("") }
+        var selectedSound by remember { mutableStateOf("Стандартный") }
+        var ringMode by remember { mutableStateOf(0) }
+
+
         val ringtoneLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.StartActivityForResult()
         ) { result ->
@@ -75,7 +76,7 @@
             }
         }
 
-        // Загрузка существующего будильника
+
         LaunchedEffect(alarmId) {
             if (alarmId != null && alarmId != 0) {
                 val allAlarms = database.simpleAlarmDao().getAllAlarms().first()
@@ -83,8 +84,8 @@
                     hour = alarm.hour
                     minute = alarm.minute
                     label = alarm.label
-                    vibrate = alarm.vibrate
                     soundUri = alarm.soundUri
+                    ringMode = alarm.ringMode
                     if (alarm.soundUri.isNotEmpty()) {
                         val uri = Uri.parse(alarm.soundUri)
                         val ringtone = RingtoneManager.getRingtone(context, uri)
@@ -105,6 +106,7 @@
                     },
                     actions = {
                         TextButton(onClick = {
+                            Log.d("AlarmSave", "Сохраняем будильник id=${alarmId ?: 0}, ringMode=$ringMode, label=$label")
                             val newAlarm = SimpleAlarm(
                                 id = alarmId ?: 0,
                                 hour = hour,
@@ -112,7 +114,7 @@
                                 label = label,
                                 enabled = true,
                                 soundUri = soundUri,
-                                vibrate = vibrate
+                                ringMode = ringMode
                             )
                             if (alarmId == null || alarmId == 0) {
                                 viewModel.insertAlarm(newAlarm, context)
@@ -127,91 +129,100 @@
                 )
             }
         ) { padding ->
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
                     .background(Color.Black),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                contentPadding = PaddingValues(bottom = 40.dp) // отступ снизу
             ) {
-                Spacer(modifier = Modifier.height(50.dp))
+                item {
+                    Spacer(modifier = Modifier.height(50.dp))
 
-                Box(
-                    modifier = Modifier
-                        .height(200.dp)
-                        .width(360.dp)
-                ) {
-                    NumberPicker(value = hour, onValueChange = { hour = it }, range = 0..23, modifier = Modifier.align(Alignment.CenterStart).width(160.dp))
-                    NumberPicker(value = minute, onValueChange = { minute = it }, range = 0..59, modifier = Modifier.align(Alignment.CenterEnd).width(160.dp))
-                    Text(
-                        text = ":",
-                        fontSize = 60.sp,
-                        color = Color.White,
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .offset(y = (-60).dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(50.dp))
-
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    label = { Text("Название") },
-                    textStyle = LocalTextStyle.current.copy(color = Color.White),
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .background(Color.Transparent)
-                )
-
-                Spacer(modifier = Modifier.height(40.dp))
-
-                // Выбор звука
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .clickable {
-                            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Выберите звук будильника")
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, if (soundUri.isNotEmpty()) Uri.parse(soundUri) else null)
-                            }
-                            ringtoneLauncher.launch(intent)
-                        }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Звук", color = Color.White, fontSize = 18.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text(selectedSound, color = Color(0xFFAAAAAA), fontSize = 16.sp)
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color(0xFFAAAAAA))
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Вибрация
-                Row(
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Вибрация", color = Color.White, fontSize = 18.sp)
-                    Spacer(Modifier.weight(1f))
-                    Switch(
-                        checked = vibrate,
-                        onCheckedChange = { vibrate = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFF007AFF),
-                            checkedTrackColor = Color(0xFF007AFF).copy(alpha = 0.5f)
+                            .height(200.dp)
+                            .width(360.dp)
+                    ) {
+                        NumberPicker(value = hour, onValueChange = { hour = it }, range = 0..23, modifier = Modifier.align(Alignment.CenterStart).width(160.dp))
+                        NumberPicker(value = minute, onValueChange = { minute = it }, range = 0..59, modifier = Modifier.align(Alignment.CenterEnd).width(160.dp))
+                        Text(
+                            text = ":",
+                            fontSize = 60.sp,
+                            color = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .offset(y = (-60).dp)
                         )
-                    )
-                }
+                    }
 
-                Spacer(modifier = Modifier.height(40.dp))
+                    Spacer(modifier = Modifier.height(50.dp))
+
+                    OutlinedTextField(
+                        value = label,
+                        onValueChange = { label = it },
+                        label = { Text("Название") },
+                        textStyle = LocalTextStyle.current.copy(color = Color.White),
+                        modifier = Modifier
+                            .fillMaxWidth(0.8f)
+                            .background(Color.Transparent)
+                    )
+
+                    Spacer(modifier = Modifier.height(40.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(0.8f)
+                            .clickable {
+                                val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Выберите звук будильника")
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, if (soundUri.isNotEmpty()) Uri.parse(soundUri) else null)
+                                }
+                                ringtoneLauncher.launch(intent)
+                            }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Звук", color = Color.White, fontSize = 18.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(selectedSound, color = Color(0xFFAAAAAA), fontSize = 16.sp)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color(0xFFAAAAAA))
+                    }
+
+                    Spacer(modifier = Modifier.height(30.dp))
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Column(modifier = Modifier.fillMaxWidth(0.8f)) {
+                        listOf(
+                            "Звук + вибрация" to 0,
+                            "Только звук" to 1,
+                            "Только вибрация" to 2
+                        ).forEach { (text, mode) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { ringMode = mode }
+                                    .padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = ringMode == mode,
+                                    onClick = { ringMode = mode },
+                                    colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF007AFF))
+                                )
+                                Text(text, color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp))
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(100.dp))
+                }
             }
         }
     }
-
     @Composable
     fun NumberPicker(
         value: Int,
@@ -221,26 +232,25 @@
     ) {
         val listState = rememberLazyListState()
         val infiniteItems = remember {
-            // Создаём бесконечный список: ... -2, -1, 0, 1, 2 ... но отображаем только 0–23
+
             generateSequence(range.last) { it - 1 }
                 .take(range.count())
                 .toList() +
-                    (0..range.last * 3).toList()  // 3 полных цикла для плавной прокрутки
+                    (0..range.last * 3).toList()
         }
 
-        // Центрируем на текущем значении при первом запуске
         LaunchedEffect(Unit) {
             val offset = range.count() + value
             listState.scrollToItem(offset)
         }
 
-        // Синхронизация с внешним value
+
         LaunchedEffect(value) {
-            val targetIndex = range.count() + value + range.count() // в середине списка
+            val targetIndex = range.count() + value + range.count()
             listState.animateScrollToItem(targetIndex)
         }
 
-        // Определяем текущее значение по центру списка
+
         val coroutineScope = rememberCoroutineScope()
         LaunchedEffect(listState) {
             snapshotFlow { listState.firstVisibleItemIndex }
@@ -274,7 +284,7 @@
                 }
             }
 
-            // Градиенты сверху и снизу
+
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)

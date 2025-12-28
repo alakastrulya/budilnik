@@ -8,6 +8,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 class LocationAlarmViewModel(private val dao: LocationAlarmDao) : ViewModel() {
@@ -19,6 +20,9 @@ class LocationAlarmViewModel(private val dao: LocationAlarmDao) : ViewModel() {
             dao.insert(alarm)
             if (alarm.enabled) {
                 startLocationChecking(context)
+                withContext(Dispatchers.Main) {
+                    AlarmAppWidgetProvider.updateAllWidgets(context)
+                }
             }
         }
     }
@@ -28,6 +32,9 @@ class LocationAlarmViewModel(private val dao: LocationAlarmDao) : ViewModel() {
             dao.insert(alarm)
             if (alarm.enabled) {
                 startLocationChecking(context)
+                withContext(Dispatchers.Main) {
+                    AlarmAppWidgetProvider.updateAllWidgets(context)
+                }
             }
         }
     }
@@ -35,18 +42,18 @@ class LocationAlarmViewModel(private val dao: LocationAlarmDao) : ViewModel() {
     fun deleteAlarm(alarm: LocationAlarm, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             dao.delete(alarm)
-            // Можно добавить логику отмены WorkManager, если нужно
-            // Но в упрощённой версии — не обязательно
+            withContext(Dispatchers.Main) {
+                AlarmAppWidgetProvider.updateAllWidgets(context)
+            }
         }
     }
-
     private fun startLocationChecking(context: Context) {
         val workRequest = PeriodicWorkRequestBuilder<LocationWorker>(30, TimeUnit.SECONDS)
             .build()
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "location_check_work",  // уникальное имя
-            ExistingPeriodicWorkPolicy.KEEP,  // если уже запущен — не дублировать
+            "location_check_work",
+            ExistingPeriodicWorkPolicy.KEEP,
             workRequest
         )
     }

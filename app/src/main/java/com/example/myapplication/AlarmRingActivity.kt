@@ -2,6 +2,8 @@ package com.example.myapplication
 
 import android.Manifest
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -39,48 +41,64 @@ class AlarmRingActivity : ComponentActivity() {
 
         val label = intent.getStringExtra("label") ?: "Будильник"
         val soundUriStr = intent.getStringExtra("sound_uri") ?: ""
-        val vibrate = intent.getBooleanExtra("vibrate", true)
 
-        // Создаём MediaPlayer
-        mediaPlayer = MediaPlayer()
-        var ringtonePlayed = false
 
-        try {
-            if (soundUriStr.isNotEmpty()) {
-                mediaPlayer?.setDataSource(this, Uri.parse(soundUriStr))
-                mediaPlayer?.prepare()
-                mediaPlayer?.isLooping = true
-                mediaPlayer?.start()
-                ringtonePlayed = true
+        val ringMode = intent.getIntExtra("ring_mode", 0)
+        Log.d("AlarmRing", "Будильник сработал! ringMode = $ringMode (0=звук+вибро, 1=только звук, 2=только вибро)")
+
+        val playSound   = ringMode != 2
+        val playVibrate = ringMode != 1
+
+        if (playSound) {
+            mediaPlayer = MediaPlayer().apply {
+                try {
+                    val uri = if (soundUriStr.isNotEmpty()) {
+                        Uri.parse(soundUriStr)
+                    } else {
+                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                    }
+
+                    // Попытка установить источник
+                    setDataSource(this@AlarmRingActivity, uri)
+
+                    isLooping = true
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        setAudioStreamType(AudioManager.STREAM_ALARM)
+                    }
+                    prepare()
+                    start()
+                    Log.d("AlarmRing", "Звук успешно запущен: $uri")
+                } catch (e: Exception) {
+                    Log.e("AlarmRing", "Не удалось проиграть выбранный звук, используем системный", e)
+                    reset()
+                    val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                    setDataSource(this@AlarmRingActivity, defaultUri)
+                    prepare()
+                    start()
+                }
             }
-        } catch (e: Exception) {
-            Log.e("AlarmRing", "Не удалось загрузить выбранный звук", e)
         }
-
-        if (!ringtonePlayed) {
-            try {
-                val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                mediaPlayer?.reset()
-                mediaPlayer?.setDataSource(this, defaultUri)
-                mediaPlayer?.prepare()
-                mediaPlayer?.isLooping = true
-                mediaPlayer?.start()
-                ringtonePlayed = true
-            } catch (e: Exception) {
-                Log.e("AlarmRing", "Не удалось загрузить системный звук", e)
-            }
-        }
-
-        // Вибрация
-        vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        if (vibrate && vibrator?.hasVibrator() == true) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val pattern = VibrationEffect.createWaveform(longArrayOf(1000, 500), 0)
-                vibrator?.vibrate(pattern)
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator?.vibrate(longArrayOf(1000, 500), 0)
+        // === ВИБРАЦИЯ ===
+        if (playVibrate) {
+            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            if (vibrator?.hasVibrator() == true) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val pattern = VibrationEffect.createWaveform(longArrayOf(1000, 500), 0)
+                    vibrator?.vibrate(pattern)
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator?.vibrate(longArrayOf(1000, 500), 0)
+                }
             }
         }
 
@@ -121,15 +139,14 @@ class AlarmRingActivity : ComponentActivity() {
 
                         Button(
                             onClick = {
-                                // ОСТАНАВЛИВАЕМ ВСЁ!
-                                mediaPlayer?.stop()
-                                mediaPlayer?.release()
-                                mediaPlayer = null
+                                    mediaPlayer?.stop()
+                                    mediaPlayer?.release()
+                                    mediaPlayer = null
 
-                                vibrator?.cancel()
-                                vibrator = null
+                                    vibrator?.cancel()
+                                    vibrator = null
 
-                                finish()
+                                    finish()
                             },
                             modifier = Modifier.size(120.dp),
                             shape = CircleShape,
@@ -145,9 +162,11 @@ class AlarmRingActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        // Дополнительная защита — на случай, если активити убьют
-        mediaPlayer?.stop()
-        mediaPlayer?.release()
+        mediaPlayer?.apply {
+            if (isPlaying) stop()
+            release()
+        }
+        mediaPlayer = null
         vibrator?.cancel()
     }
 
