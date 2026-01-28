@@ -3,7 +3,6 @@ package com.example.myapplication
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -32,14 +31,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +51,17 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
+import com.example.myapplication.database.appDatabase
+import com.example.myapplication.entity.SimpleAlarm
+import com.example.myapplication.screen.AddEditAlarmScreen
+import com.example.myapplication.screen.AddEditLocationAlarmScreen
+import com.example.myapplication.screen.AddEditMathAlarmScreen
+import com.example.myapplication.screen.AddEditOrientationAlarmScreen
+import com.example.myapplication.screen.LocationAlarmListScreen
+import com.example.myapplication.screen.MathAlarmListScreen
+import com.example.myapplication.screen.OrientationAlarmListScreen
+import com.example.myapplication.viewmodel.SimpleAlarmViewModel
+import com.example.myapplication.widget.AlarmAppWidgetProvider
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {

@@ -1,6 +1,6 @@
-package com.example.myapplication
+package com.example.myapplication.ring
 
-import android.content.Context
+import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -15,24 +15,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.random.Random
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-class MathAlarmRingActivity : ComponentActivity() {
-
+class OrientationAlarmRingActivity : ComponentActivity() {
     var mediaPlayer: MediaPlayer? = null
     var vibrator: Vibrator? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -54,7 +53,8 @@ class MathAlarmRingActivity : ComponentActivity() {
                             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
                     }
 
-                    setDataSource(this@MathAlarmRingActivity, uri)
+
+                    setDataSource(this@OrientationAlarmRingActivity, uri)
 
                     isLooping = true
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -73,17 +73,20 @@ class MathAlarmRingActivity : ComponentActivity() {
                     Log.d("AlarmRing", "Звук успешно запущен: $uri")
                 } catch (e: Exception) {
                     Log.e("AlarmRing", "Не удалось проиграть выбранный звук, используем системный", e)
+
                     reset()
                     val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                    setDataSource(this@MathAlarmRingActivity, defaultUri)
+                    setDataSource(this@OrientationAlarmRingActivity, defaultUri)
                     prepare()
                     start()
                 }
             }
         }
+
+
         if (playVibrate) {
-            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(1000, 500), 0))
             } else {
@@ -93,15 +96,13 @@ class MathAlarmRingActivity : ComponentActivity() {
         }
 
 
+
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                MathRingScreen(label = label, onCorrectAnswer = { finish() })
+                OrientationRingScreen(label = label, onStop = { finish() })
             }
         }
-
-
     }
-
     override fun onDestroy() {
         super.onDestroy()
         mediaPlayer?.stop()
@@ -110,25 +111,12 @@ class MathAlarmRingActivity : ComponentActivity() {
         mediaPlayer = null
         vibrator = null
     }
-
 }
 
 @Composable
-fun MathRingScreen(label: String, onCorrectAnswer: () -> Unit) {
-    val a = remember { Random.nextInt(1, 20) }
-    val b = remember { Random.nextInt(1, 20) }
-    val operation = remember { listOf("+", "-", "×").random() }
-    val correctAnswer = remember {
-        when (operation) {
-            "+" -> a + b
-            "-" -> a - b
-            "×" -> a * b
-            else -> 0
-        }
-    }
-
-    var userAnswer by remember { mutableStateOf("") }
-    var showError by remember { mutableStateOf(false) }
+fun OrientationRingScreen(label: String, onStop: () -> Unit) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Box(
         modifier = Modifier
@@ -150,61 +138,36 @@ fun MathRingScreen(label: String, onCorrectAnswer: () -> Unit) {
 
             Spacer(modifier = Modifier.height(80.dp))
 
-            Text(
-                text = "$a $operation $b = ?",
-                fontSize = 48.sp,
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(40.dp))
-
-            OutlinedTextField(
-                value = userAnswer,
-                onValueChange = {
-                    userAnswer = it.filter { char -> char.isDigit() || char == '-' }
-                    showError = false
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                keyboardActions = KeyboardActions(onDone = {
-                    checkAnswer(userAnswer, correctAnswer, onCorrectAnswer, { showError = true })
-                }),
-                isError = showError,
-                supportingText = if (showError) { { Text("Неверно!", color = Color.Red) } } else null,
-                textStyle = LocalTextStyle.current.copy(color = Color.White),  // ← белый текст
-                modifier = Modifier
-                    .width(200.dp)
-                    .background(Color.Transparent)  // ← прозрачный фон
-            )
-            Spacer(modifier = Modifier.height(40.dp))
-
-            Button(
-                onClick = {
-                    checkAnswer(userAnswer, correctAnswer, onCorrectAnswer, { showError = true })
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
-            ) {
-                Text("Проверить", fontSize = 20.sp)
+            if (isLandscape) {
+                Button(
+                    onClick = onStop,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
+                ) {
+                    Text("Стоп", fontSize = 24.sp)
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Поверните устройство горизонтально",
+                        fontSize = 24.sp,
+                        color = Color(0xFFAAAAAA),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(40.dp))
+                    Button(
+                        onClick = { /* ничего */ },
+                        enabled = false,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                    ) {
+                        Text("Стоп", fontSize = 24.sp)
+                    }
+                }
             }
         }
     }
 }
 
-private fun checkAnswer(
-    userInput: String,
-    correct: Int,
-    onCorrect: () -> Unit,
-    onWrong: () -> Unit
-) {
-    val answer = userInput.toIntOrNull()
-    if (answer == correct) {
-        onCorrect()
-    } else {
-        onWrong()
-    }
-}
-
 private fun getCurrentTime(): String {
-    val formatter = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-    return formatter.format(java.util.Date())
+    val formatter = SimpleDateFormat("HH:mm", Locale.getDefault())
+    return formatter.format(Date())
 }

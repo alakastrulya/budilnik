@@ -1,4 +1,4 @@
-package com.example.myapplication
+package com.example.myapplication.receiver
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -15,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.ring.AlarmRingActivity
+import com.example.myapplication.ring.MathAlarmRingActivity
+import com.example.myapplication.ring.OrientationAlarmRingActivity
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

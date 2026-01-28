@@ -16,7 +16,7 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
-    android:name=".AlarmApp"
+    android:name=".database.AlarmApp"
     android:allowBackup="true"
     android:dataExtractionRules="@xml/data_extraction_rules"
     android:fullBackupContent="@xml/backup_rules"
@@ -38,40 +38,40 @@
     </activity>
 
     <receiver
-        android:name=".AlarmReceiver"
+        android:name=".receiver.AlarmReceiver"
         android:enabled="true"
         android:exported="false" />
 
     <activity
-        android:name=".AlarmRingActivity"
+        android:name=".ring.AlarmRingActivity"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
         android:showWhenLocked="true"
         android:turnScreenOn="true"
         android:exported="false" />
 
         <activity
-            android:name=".MathAlarmRingActivity"
+            android:name=".ring.MathAlarmRingActivity"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.NoActionBar"
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
         <activity
-            android:name=".OrientationAlarmRingActivity"
+            android:name=".ring.OrientationAlarmRingActivity"
             android:exported="false"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
 
         <activity
-            android:name=".LocationAlarmRingActivity"
+            android:name=".ring.LocationAlarmRingActivity"
             android:exported="false"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:launchMode="singleTask" />
 
-        <receiver android:name=".AlarmAppWidgetProvider" android:exported="true">
+        <receiver android:name=".widget.AlarmAppWidgetProvider" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -80,7 +80,7 @@
                 android:resource="@xml/alarm_app_widget_info" />
         </receiver>
 
-        <receiver android:name=".AlarmAppWidgetSmallProvider" android:exported="true">
+        <receiver android:name=".widget.AlarmAppWidgetSmallProvider" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -89,7 +89,7 @@
                 android:resource="@xml/alarm_app_widget_small_info" />
         </receiver>
 
-        <receiver android:name=".AlarmAppWidgetLargeProvider" android:exported="true">
+        <receiver android:name=".widget.AlarmAppWidgetLargeProvider" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -98,7 +98,7 @@
                 android:resource="@xml/alarm_app_widget_large_info" />
         </receiver>
         <receiver
-            android:name=".LocationAlarmReceiver"
+            android:name=".receiver.LocationAlarmReceiver"
             android:exported="false" />
 </application>
 

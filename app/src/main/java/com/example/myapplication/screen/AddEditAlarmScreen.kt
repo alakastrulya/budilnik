@@ -1,7 +1,6 @@
-    package com.example.myapplication
+package com.example.myapplication.screen
 
     import android.app.Activity
-    import android.content.Context
     import android.content.Intent
     import android.media.RingtoneManager
     import android.net.Uri
@@ -14,7 +13,6 @@
     import androidx.compose.foundation.layout.*
     import androidx.compose.foundation.lazy.LazyColumn
     import androidx.compose.foundation.lazy.rememberLazyListState
-    import androidx.compose.foundation.text.selection.TextSelectionColors
     import androidx.compose.material.icons.Icons
     import androidx.compose.material.icons.filled.ChevronRight
     import androidx.compose.material.icons.filled.Close
@@ -22,7 +20,6 @@
     import androidx.compose.runtime.*
     import androidx.compose.ui.Alignment
     import androidx.compose.ui.Modifier
-    import androidx.compose.ui.draw.scale
     import androidx.compose.ui.graphics.Brush
     import androidx.compose.ui.graphics.Color
     import androidx.compose.ui.platform.LocalContext
@@ -34,8 +31,10 @@
     import androidx.lifecycle.ViewModelProvider
     import androidx.lifecycle.viewmodel.compose.viewModel
     import androidx.navigation.NavController
+    import com.example.myapplication.database.appDatabase
+    import com.example.myapplication.entity.SimpleAlarm
+    import com.example.myapplication.viewmodel.SimpleAlarmViewModel
     import kotlinx.coroutines.flow.first
-    import kotlinx.coroutines.launch
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable

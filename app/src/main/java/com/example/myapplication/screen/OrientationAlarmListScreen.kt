@@ -1,4 +1,4 @@
-package com.example.myapplication
+package com.example.myapplication.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +21,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.myapplication.database.appDatabase
+import com.example.myapplication.entity.OrientationAlarm
+import com.example.myapplication.viewmodel.OrientationAlarmViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

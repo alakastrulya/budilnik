@@ -1,4 +1,4 @@
-package com.example.myapplication
+package com.example.myapplication.screen
 
 import android.app.Activity
 import android.content.Intent
@@ -19,28 +19,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.myapplication.database.appDatabase
+import com.example.myapplication.entity.OrientationAlarm
+import com.example.myapplication.viewmodel.OrientationAlarmViewModel
 import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddEditMathAlarmScreen(
+fun AddEditOrientationAlarmScreen(
     navController: NavController,
     alarmId: Int? = null
 ) {
     val context = LocalContext.current
     val database = context.appDatabase()
-    val viewModel: MathAlarmViewModel = viewModel(
+    val viewModel: OrientationAlarmViewModel = viewModel(
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return MathAlarmViewModel(database.mathAlarmDao()) as T
+                return OrientationAlarmViewModel(database.orientationAlarmDao()) as T
             }
         }
     )
@@ -48,11 +50,9 @@ fun AddEditMathAlarmScreen(
     var hour by remember { mutableStateOf(7) }
     var minute by remember { mutableStateOf(0) }
     var label by remember { mutableStateOf("Будильник") }
-    var difficulty by remember { mutableStateOf("Средняя") }
     var soundUri by remember { mutableStateOf("") }
     var selectedSound by remember { mutableStateOf("Стандартный") }
     var ringMode by remember { mutableStateOf(0) }
-
 
     val ringtoneLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -66,15 +66,13 @@ fun AddEditMathAlarmScreen(
         }
     }
 
-
     LaunchedEffect(alarmId) {
         if (alarmId != null && alarmId != 0) {
-            val allAlarms = database.mathAlarmDao().getAllAlarms().first()
+            val allAlarms = database.orientationAlarmDao().getAllAlarms().first()
             allAlarms.find { it.id == alarmId }?.let { alarm ->
                 hour = alarm.hour
                 minute = alarm.minute
                 label = alarm.label
-                difficulty = alarm.difficulty
                 soundUri = alarm.soundUri
                 ringMode = alarm.ringMode
 
@@ -90,7 +88,7 @@ fun AddEditMathAlarmScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Математический будильник") },
+                title = { Text(if (alarmId == null || alarmId == 0) "Новый будильник" else "Редактировать") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.Filled.Close, contentDescription = "Отмена")
@@ -98,13 +96,12 @@ fun AddEditMathAlarmScreen(
                 },
                 actions = {
                     TextButton(onClick = {
-                        val newAlarm = MathAlarm(
+                        val newAlarm = OrientationAlarm(
                             id = alarmId ?: 0,
                             hour = hour,
                             minute = minute,
                             label = label,
                             enabled = true,
-                            difficulty = difficulty,
                             soundUri = soundUri,
                             ringMode = ringMode
                         )
@@ -127,22 +124,18 @@ fun AddEditMathAlarmScreen(
                 .fillMaxSize()
                 .background(Color.Black),
             horizontalAlignment = Alignment.CenterHorizontally,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 80.dp)
+            contentPadding = PaddingValues(bottom = 80.dp)
         ) {
             item {
                 Spacer(modifier = Modifier.height(50.dp))
 
                 Box(modifier = Modifier.height(200.dp).width(360.dp)) {
                     NumberPicker(
-                        value = hour,
-                        onValueChange = { hour = it },
-                        range = 0..23,
+                        value = hour, onValueChange = { hour = it }, range = 0..23,
                         modifier = Modifier.align(Alignment.CenterStart).width(160.dp)
                     )
                     NumberPicker(
-                        value = minute,
-                        onValueChange = { minute = it },
-                        range = 0..59,
+                        value = minute, onValueChange = { minute = it }, range = 0..59,
                         modifier = Modifier.align(Alignment.CenterEnd).width(160.dp)
                     )
                     Text(
@@ -165,40 +158,6 @@ fun AddEditMathAlarmScreen(
 
                 Spacer(modifier = Modifier.height(40.dp))
 
-                Text("Сложность", color = Color.White, fontSize = 20.sp)
-                Spacer(modifier = Modifier.height(12.dp))
-
-                var expanded by remember { mutableStateOf(false) }
-                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-                    TextField(
-                        value = difficulty,
-                        onValueChange = {},
-                        readOnly = true,
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        colors = ExposedDropdownMenuDefaults.textFieldColors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent
-                        ),
-                        modifier = Modifier.menuAnchor().fillMaxWidth(0.88f)
-                    )
-                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        listOf("Лёгкая", "Средняя", "Сложная").forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option, color = Color.White) },
-                                onClick = {
-                                    difficulty = option
-                                    expanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(40.dp))
-
-
                 Row(
                     modifier = Modifier
                         .fillMaxWidth(0.88f)
@@ -220,7 +179,6 @@ fun AddEditMathAlarmScreen(
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
-
 
                 Column(modifier = Modifier.fillMaxWidth(0.88f)) {
                     listOf(

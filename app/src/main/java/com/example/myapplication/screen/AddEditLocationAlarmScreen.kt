@@ -1,4 +1,4 @@
-package com.example.myapplication
+package com.example.myapplication.screen
 
 import android.Manifest
 import android.app.Activity
@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +30,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.myapplication.database.appDatabase
+import com.example.myapplication.entity.LocationAlarm
+import com.example.myapplication.viewmodel.LocationAlarmViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
